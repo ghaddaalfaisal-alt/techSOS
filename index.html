@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TechSOS | مساعدك التقني</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@700&family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F4F8FF;--card:#fff;--text:#0A2A66;--line:#d5e2f7;--blue:#1E73E8;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#04132D;--card:#081E42;--text:#eef4ff;--line:#1d3b6e;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'IBM Plex Sans Arabic',Tahoma,sans-serif;line-height:1.7}
+main,nav,header{max-width:640px;margin:auto;padding:12px 16px}
+h1,h2{font-family:Cairo,Tahoma,sans-serif;margin:8px 0}
+nav{display:flex;gap:8px}
+nav button{flex:1}
+button,input{font:inherit;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);padding:8px 14px}
+button{cursor:pointer}
+.main{background:var(--blue);border-color:var(--blue);color:#fff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+input{width:100%;margin:4px 0}
+.center{text-align:center}
+.about .card{border-radius:4px}
+.feat{display:flex;gap:12px;align-items:center}
+.feat i{font-style:normal;font-size:24px;background:#dbe8fd;border-radius:16px;padding:6px 14px}
+.wide{width:100%}
+</style>
+</head>
+<body>
+<header><h1 dir="ltr" style="text-align:right">TechSOS 🛠️</h1>مساعدك التقني لمشاكل الأجهزة</header>
+<nav>
+  <button onclick="about()">نبذة</button>
+  <button onclick="home()">الرئيسية</button>
+  <button onclick="saved()">المحفوظات</button>
+  <button onclick="tickets()">طلبات الصيانة</button>
+</nav>
+<main id="app"></main>
+<script>
+const G = [
+ {icon:'🔋',title:'الشحن والبطارية',warn:'لا تضغط على البطارية إذا كانت منتفخة.',
+  q:['هل تظهر علامة الشحن عند التوصيل؟','هل جربت شاحناً وكابلاً آخر؟','هل يسخن الجهاز أثناء الشحن؟'],
+  s:['جرّب كابلاً ورأس شاحن أصليين','أطفئ الجهاز ونظّف منفذ الشحن برفق بأداة خشبية','قيّد التطبيقات المستهلكة للبطارية']},
+ {icon:'📱',title:'الشاشة واللمس',warn:'تأكد من عدم وجود كسر قبل الضغط على الشاشة.',
+  q:['هل بدأت المشكلة بعد سقوط؟','هل تظهر خطوط أو بقع؟','هل استمرت بعد إزالة واقي الشاشة؟'],
+  s:['أعد تشغيل الجهاز قسرياً','أزل واقي الشاشة وجرّب اللمس','وفّر 10% على الأقل من مساحة التخزين']},
+ {icon:'🔊',title:'الصوت والمايك',warn:'لا تدخل إبراً أو سوائل في فتحات السماعة.',
+  q:['هل يعمل الصوت بسماعة خارجية؟','هل تعرض الجهاز لغبار أو رطوبة؟','هل المشكلة في كل التطبيقات؟'],
+  s:['أطفئ البلوتوث مؤقتاً','سجّل مقطعاً صوتياً لاختبار المايك','نظّف شبك السماعة بفرشاة ناعمة جافة']},
+ {icon:'📶',title:'الشبكة والإنترنت',warn:'لا تضغط زر Reset في الراوتر دون بيانات مزود الخدمة.',
+  q:['هل التقطع على كل الأجهزة؟','هل ضوء الإنترنت في الراوتر أحمر؟','هل تضعف الإشارة عند الابتعاد؟'],
+  s:['افصل الراوتر 60 ثانية ثم شغّله','استخدم 5GHz للقريب و2.4GHz للبعيد','جرّب DNS مثل 1.1.1.1']},
+ {icon:'💾',title:'التخزين والبطء',warn:'خذ نسخة احتياطية قبل الحذف.',
+  q:['هل المساحة المتبقية أقل من 5 جيجابايت؟','هل تغلق التطبيقات فجأة؟','هل مرت أسابيع دون إعادة تشغيل؟'],
+  s:['احذف الملفات المؤقتة وسلة المحذوفات','انقل الصور للتخزين السحابي','أعد التشغيل وحدّث التطبيقات']},
+ {icon:'🌡️',title:'الحرارة والنظام',warn:'لا تشغّل اللابتوب على الوسائد أو الأقمشة.',
+  q:['هل صوت المروحة مرتفع باستمرار؟','هل استهلاك الذاكرة أو القرص فوق 90%؟','هل ينطفئ الجهاز فجأة؟'],
+  s:['أوقف برامج بدء التشغيل غير الضرورية','حدّث النظام ووفّر مساحة فارغة','ارفع الجهاز ونظّف فتحات التهوية']}
+];
+
+const app = document.getElementById('app');
+let cur, n, yes;
+
+function load(key){ try { return JSON.parse(localStorage.getItem(key)) || []; } catch { return []; } }
+function store(key, value){ localStorage.setItem(key, JSON.stringify(value)); }
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+function about(){
+  const f = [['🔍','تشخيص ذكي للمشكلة','أسئلة بسيطة تحدد سبب العطل بدقة'],
+    ['☑️','حلول خطوة بخطوة','تعليمات واضحة وسهلة التطبيق'],
+    ['🖥️','مكتبة الأجهزة والنصائح','مقالات للجوالات واللابتوبات والأجهزة'],
+    ['🔖','حفظ المشكلات','ارجع لأي حل بضغطة واحدة عندما ترغب برؤيته']];
+  app.innerHTML = `<div class="about"><button onclick="home()" aria-label="رجوع">›</button>
+    <div class="center"><h2>نبذة عن التطبيق</h2>
+    <svg width="70" height="110" viewBox="0 0 70 110" fill="none" stroke="#1E5FD9" stroke-width="2" stroke-linecap="round">
+      <rect x="6" y="3" width="58" height="104" rx="12"/><path d="M28 20h14M35 39v5M35 76v5M14 60h5M51 60h5M21 46l3 3M46 71l3 3M49 46l-3 3M24 71l-3 3"/><circle cx="35" cy="60" r="11"/></svg>
+    <h1 dir="ltr">Tech<span style="color:#1E73E8">SOS</span></h1><p>مساعدك التقني لمشاكل الجوال</p></div>
+    <div class="card">تطبيق عربي يساعدك على تشخيص مشاكل جوالك، وحلها خطوة بخطوة.<br>بدون الحاجة الى خبرة تقنية سابقة<br>أجب عن أسئلة بسيطة وسنقترح عليك<br>الحل الأنسب مع نصائح للحفاظ على جهازك.</div>
+    <h2>ما يقدمه التطبيق</h2>` +
+    f.map(([i,t,d]) => `<div class="card feat"><i>${i}</i><div><b>${t}</b><br>${d}</div></div>`).join('') + '</div>';
+}
+function cable(){
+  app.innerHTML = `<div class="center"><h2>جرب كابل آخر متوافق</h2>
+    <progress class="wide" value="4" max="5"></progress> 4/5
+    <div style="font-size:64px">🔌</div><img src="cable.png" alt="شاحن وكابل" style="max-width:60%" onload="this.previousElementSibling.remove()" onerror="this.remove()">
+    <p>استخدم كابل أصلي أو معتمد<br>وتأكد من تركيبه بشكل صحيح.</p></div>
+    <div class="card"><b>نصائح مهمة:</b><br>✅ استخدم كابل أصلي أو معتمد<br>✅ تأكد من إحكام توصيل الكابل<br>❌ لا تستخدم كابل تالف</div>
+    <button class="main wide" onclick="result()">تم التجربة ، متابعة</button>`;
+}
+function home(){
+  app.innerHTML = '<h2>اختر نوع المشكلة</h2><div class="grid">' +
+    G.map((g,i) => `<button onclick="start(${i})">${g.icon}<br>${g.title}</button>`).join('') + '</div>';
+}
+function start(i){ cur = i; n = 0; yes = []; ask(); }
+function ask(){
+  const g = G[cur];
+  if (n === g.q.length) return cur === 0 ? cable() : result();
+  app.innerHTML = `<div class="card">سؤال ${n+1} من ${g.q.length}<h2>${g.q[n]}</h2>
+    <div class="row"><button class="main" onclick="answer(true)">نعم</button><button onclick="answer(false)">لا</button></div></div>`;
+}
+function answer(a){ yes.push(a); n++; ask(); }
+function solution(g){
+  return `<h2>${g.icon} ${g.title}</h2><ol>${g.s.map(x => `<li>${x}</li>`).join('')}</ol><p>⚠️ ${g.warn}</p>`;
+}
+function result(){
+  const g = G[cur];
+  const notes = g.q.map((q,i) => `<li>${q} <b>${yes[i] ? 'نعم' : 'لا'}</b></li>`).join('');
+  app.innerHTML = `<div class="card">${solution(g)}<p>إجاباتك:</p><ul>${notes}</ul>
+    <div class="row"><button class="main" onclick="keep(this)">حفظ الحل</button>
+    <button onclick="tickets(G[cur].title)">ما انحلت؟ اطلب صيانة</button></div></div>`;
+}
+function keep(btn){
+  const list = load('saved');
+  if (!list.includes(cur)) store('saved', [...list, cur]);
+  btn.textContent = 'تم الحفظ ✓';
+}
+function saved(){
+  const list = load('saved');
+  app.innerHTML = '<h2>المحفوظات</h2>' + (list.length
+    ? list.map(i => `<div class="card">${solution(G[i])}<button onclick="unsave(${i})">حذف</button></div>`).join('')
+    : '<p>لا توجد حلول محفوظة. ابدأ تشخيصاً ثم احفظ الحل.</p>');
+}
+function unsave(i){ store('saved', load('saved').filter(x => x !== i)); saved(); }
+function tickets(problem = ''){
+  app.innerHTML = `<h2>طلبات الصيانة</h2><p>نسخة تجريبية: الطلب يُحفظ على هذا الجهاز فقط ولا يُرسل لأحد.</p>
+    <form onsubmit="addTicket(event)"><input name="device" placeholder="اسم الجهاز" required>
+    <input name="problem" placeholder="وصف المشكلة" value="${esc(problem)}" required>
+    <button class="main">إضافة الطلب</button></form>` +
+    load('tickets').map((t,i) => `<div class="card"><b>${esc(t.device)}</b><br>${esc(t.problem)}<br>
+    <button onclick="removeTicket(${i})">إلغاء الطلب</button></div>`).join('');
+}
+function addTicket(e){
+  e.preventDefault();
+  const f = e.target;
+  store('tickets', [...load('tickets'), {device: f.device.value, problem: f.problem.value}]);
+  tickets();
+}
+function removeTicket(i){ store('tickets', load('tickets').filter((_,x) => x !== i)); tickets(); }
+about();
+</script>
+</body>
+</html>
